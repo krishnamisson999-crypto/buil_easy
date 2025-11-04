@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
-import { FileText, Calendar, MapPin, DollarSign, Eye } from 'lucide-react';
+import { FileText, Calendar, MapPin, DollarSign, ChevronRight } from 'lucide-react';
 import type { RFQ } from '../../types';
 import RFQDetails from './RFQDetails';
 
@@ -45,19 +45,31 @@ export default function RFQList() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'draft':
-        return 'bg-gray-100 text-gray-700';
+        return 'bg-slate-100 text-slate-700';
       case 'published':
-        return 'bg-green-100 text-green-700';
+        return 'bg-emerald-100 text-emerald-700';
       case 'closed':
-        return 'bg-red-100 text-red-700';
+        return 'bg-rose-100 text-rose-700';
       default:
-        return 'bg-gray-100 text-gray-700';
+        return 'bg-slate-100 text-slate-700';
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'draft':
+        return '📝';
+      case 'published':
+        return '✨';
+      case 'closed':
+        return '✓';
+      default:
+        return '○';
     }
   };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
       month: 'short',
       day: 'numeric',
     });
@@ -69,115 +81,97 @@ export default function RFQList() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <button
-          onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-lg font-medium transition ${
-            filter === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setFilter('draft')}
-          className={`px-4 py-2 rounded-lg font-medium transition ${
-            filter === 'draft'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          Drafts
-        </button>
-        <button
-          onClick={() => setFilter('published')}
-          className={`px-4 py-2 rounded-lg font-medium transition ${
-            filter === 'published'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          Published
-        </button>
-        <button
-          onClick={() => setFilter('closed')}
-          className={`px-4 py-2 rounded-lg font-medium transition ${
-            filter === 'closed'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          Closed
-        </button>
+      {/* Filter Buttons */}
+      <div className="flex gap-2 overflow-x-auto pb-2">
+        {['all', 'draft', 'published', 'closed'].map((status) => (
+          <button
+            key={status}
+            onClick={() => setFilter(status as typeof filter)}
+            className={`px-4 py-2 min-w-fit rounded-xl font-medium transition ${
+              filter === status
+                ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-md'
+                : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'
+            }`}
+          >
+            {status.charAt(0).toUpperCase() + status.slice(1)}
+          </button>
+        ))}
       </div>
 
+      {/* Content */}
       {loading ? (
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <p className="text-gray-600 mt-4">Loading RFQs...</p>
+        <div className="flex flex-col items-center justify-center py-16">
+          <div className="inline-block animate-spin rounded-full h-10 w-10 border-3 border-blue-200 border-t-blue-600 mb-4"></div>
+          <p className="text-gray-600 font-medium">Loading your orders...</p>
         </div>
       ) : rfqs.length === 0 ? (
-        <div className="text-center py-12">
-          <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No RFQs found</h3>
-          <p className="text-gray-600">Create your first RFQ to get started</p>
+        <div className="flex flex-col items-center justify-center py-16">
+          <div className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center mb-4">
+            <FileText className="w-10 h-10 text-blue-300" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">No orders yet</h3>
+          <p className="text-gray-600 text-center text-sm">Create your first RFQ to start sourcing</p>
         </div>
       ) : (
         <div className="space-y-3">
           {rfqs.map((rfq) => (
-            <div
+            <button
               key={rfq.id}
-              className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition cursor-pointer"
               onClick={() => setSelectedRFQ(rfq.id)}
+              className="w-full text-left bg-white border border-gray-100 rounded-2xl p-4 md:p-5 hover:shadow-md hover:border-gray-200 transition active:scale-95 md:active:scale-100"
             >
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900">{rfq.title}</h3>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                        rfq.status
-                      )}`}
-                    >
-                      {rfq.status}
-                    </span>
-                  </div>
-                  <p className="text-gray-600 text-sm line-clamp-2">{rfq.description}</p>
+              {/* Header with Title and Status */}
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base md:text-lg font-semibold text-gray-900 line-clamp-1">
+                    {rfq.title}
+                  </h3>
+                  <p className="text-gray-600 text-sm line-clamp-1 mt-1">{rfq.description}</p>
                 </div>
-                <button className="text-blue-600 hover:text-blue-700">
-                  <Eye className="w-5 h-5" />
-                </button>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1 whitespace-nowrap ${getStatusColor(
+                      rfq.status
+                    )}`}
+                  >
+                    <span>{getStatusIcon(rfq.status)}</span>
+                    <span className="capitalize">{rfq.status}</span>
+                  </span>
+                  <ChevronRight className="w-5 h-5 text-gray-400" />
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              {/* Metadata Grid */}
+              <div className="grid grid-cols-2 gap-3 text-xs md:text-sm">
                 <div className="flex items-center gap-2 text-gray-600">
-                  <Calendar className="w-4 h-4" />
+                  <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
                   <span>{formatDate(rfq.created_at)}</span>
                 </div>
 
                 {rfq.delivery_location && (
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <MapPin className="w-4 h-4" />
+                  <div className="flex items-center gap-2 text-gray-600 line-clamp-1">
+                    <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
                     <span className="truncate">{rfq.delivery_location}</span>
                   </div>
                 )}
 
-                {rfq.budget_range && (typeof rfq.budget_range === 'object' && 'min' in rfq.budget_range) && (
+                {rfq.budget_range && typeof rfq.budget_range === 'object' && 'min' in rfq.budget_range && (
                   <div className="flex items-center gap-2 text-gray-600">
-                    <DollarSign className="w-4 h-4" />
+                    <DollarSign className="w-4 h-4 text-gray-400 flex-shrink-0" />
                     <span>
                       ${rfq.budget_range.min || 0} - ${rfq.budget_range.max || 0}
                     </span>
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 text-gray-600">
-                  <FileText className="w-4 h-4" />
-                  <span className="capitalize">{rfq.category}</span>
-                </div>
+                {rfq.category && (
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <FileText className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                    <span className="capitalize line-clamp-1">{rfq.category}</span>
+                  </div>
+                )}
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
